@@ -17,21 +17,25 @@ dotenv.config();
 
 const app = express();
 
-// Check environment variables
+// Environment variables
 if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
   throw new Error("MONGO_URI and JWT_SECRET are required");
 }
 
-// Database connection
-await connectDB();
+// Allow localhost and Vercel frontend
+const allowedOrigins = (process.env.CLIENT_URL || "")
+  .split("||")
+  .map((url) => url.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+// Connect frontend with backend
+app.use(cors({
+  origin: allowedOrigins,
+  credentials: true
+}));
 
 // Global middleware
 app.use(helmet());
-
-app.use(cors({
-  origin: process.env.CLIENT_URL,
-  credentials: true
-}));
 
 app.use(express.json());
 
@@ -62,12 +66,24 @@ app.use((req, res) => {
   });
 });
 
-// Error handling middleware (must be last)
+// Error middleware
 app.use(errorMiddleware);
 
-// Start server
+// Start server after database connection
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+async function startServer() {
+  try {
+    await connectDB();
+
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+
+  } catch (error) {
+    console.error("Server startup failed:", error);
+    process.exit(1);
+  }
+}
+
+startServer();
