@@ -1,0 +1,34 @@
+
+import { z } from "zod";
+
+export const registerSchema = z.object({
+  name: z.string()
+    .trim()
+    .min(2, "Name must contain at least 2 characters"),
+
+  email: z.string()
+    .trim()
+    .email("Enter a valid email"),
+
+  password: z.string()
+    .min(8, "Password must contain at least 8 characters")
+});
+
+export const loginSchema = z.object({
+  email: z.string()
+    .trim()
+    .email("Enter a valid email"),
+
+  password: z.string()
+    .min(1, "Password is required")
+});
+
+export const bookSchema = z.object({
+  title: z.string().trim().min(1),
+  author: z.string().trim().min(1),
+  isbn: z.string().trim().min(1),
+  category: z.string().trim().min(1),
+  description: z.string().optional(),
+  image: z.string().optional(),
+  copies: z.coerce.number().int().min(1)
+});

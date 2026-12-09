@@ -1,0 +1,53 @@
+
+import express from "express";
+
+import {
+  getBooks,
+  getBook,
+  createBook,
+  updateBook,
+  deleteBook
+} from "../controllers/bookController.js";
+
+import {
+  bookSchema
+} from "../validators/authValidator.js";
+
+import validate from "../middleware/validateMiddleware.js";
+
+import {
+  protect,
+  adminOnly
+} from "../middleware/authMiddleware.js";
+
+const router = express.Router();
+
+// Public routes
+router.get("/", getBooks);
+router.get("/:id", getBook);
+
+// Protected admin routes
+router.post(
+  "/",
+  protect,
+  adminOnly,
+  validate(bookSchema),
+  createBook
+);
+
+router.put(
+  "/:id",
+  protect,
+  adminOnly,
+  validate(bookSchema),
+  updateBook
+);
+
+router.delete(
+  "/:id",
+  protect,
+  adminOnly,
+  deleteBook
+);
+
+export default router;
