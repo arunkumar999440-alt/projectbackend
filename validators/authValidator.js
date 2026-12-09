@@ -32,3 +32,13 @@ export const bookSchema = z.object({
   image: z.string().optional(),
   copies: z.coerce.number().int().min(1)
 });
+
+export const updateBookSchema = z.object({
+  title: z.string().trim().min(1).optional(),
+  author: z.string().trim().min(1).optional(),
+  isbn: z.string().trim().min(1).optional(),
+  category: z.string().trim().min(1).optional(),
+  description: z.string().optional(),
+  image: z.string().optional(),
+  copies: z.coerce.number().int().min(1).optional()
+});

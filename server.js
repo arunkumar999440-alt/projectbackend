@@ -23,14 +23,25 @@ if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
 }
 
 // Allow localhost and Vercel frontend
-const allowedOrigins = (process.env.CLIENT_URL || "")
-  .split("||")
+const allowedOrigins = (
+  process.env.CLIENT_URL ||
+  process.env.FRONTEND_URL ||
+  ""
+)
+  .split(/[|,]+/)
   .map((url) => url.trim().replace(/\/$/, ""))
   .filter(Boolean);
 
 // Connect frontend with backend
 app.use(cors({
-  origin: allowedOrigins,
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+      return;
+    }
+
+    callback(new Error("Origin is not allowed by CORS"));
+  },
   credentials: true
 }));
 

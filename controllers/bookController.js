@@ -4,14 +4,51 @@ import Book from "../models/Book.js";
 // GET ALL BOOKS
 export const getBooks = async (req, res, next) => {
   try {
-    const books = await Book.find()
+    const {
+      search,
+      category,
+      sort = "newest",
+      page = 1,
+      limit = 12
+    } = req.query;
+
+    const filter = {};
+
+    if (search) {
+      const term = new RegExp(String(search).trim(), "i");
+      filter.$or = [{ title: term }, { author: term }, { isbn: term }];
+    }
+
+    if (category) {
+      filter.category = String(category).trim();
+    }
+
+    const sortOptions = {
+      newest: { createdAt: -1 },
+      oldest: { createdAt: 1 },
+      title: { title: 1 },
+      available: { availableCopies: -1 }
+    };
+
+    const pageNumber = Math.max(Number(page) || 1, 1);
+    const pageSize = Math.min(Math.max(Number(limit) || 12, 1), 100);
+    const total = await Book.countDocuments(filter);
+    const books = await Book.find(filter)
       .populate("createdBy", "name email")
-      .sort({ createdAt: -1 });
+      .sort(sortOptions[sort] || sortOptions.newest)
+      .skip((pageNumber - 1) * pageSize)
+      .limit(pageSize);
 
     res.status(200).json({
       success: true,
-      count: books.length,
-      books
+      count: total,
+      books,
+      pagination: {
+        page: pageNumber,
+        limit: pageSize,
+        pages: Math.ceil(total / pageSize),
+        total
+      }
     });
 
   } catch (error) {

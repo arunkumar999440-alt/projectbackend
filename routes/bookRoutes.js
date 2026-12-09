@@ -10,7 +10,8 @@ import {
 } from "../controllers/bookController.js";
 
 import {
-  bookSchema
+  bookSchema,
+  updateBookSchema
 } from "../validators/authValidator.js";
 
 import validate from "../middleware/validateMiddleware.js";
@@ -39,7 +40,7 @@ router.put(
   "/:id",
   protect,
   adminOnly,
-  validate(bookSchema),
+  validate(updateBookSchema),
   updateBook
 );
 
