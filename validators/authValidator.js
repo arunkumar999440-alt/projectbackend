@@ -26,7 +26,7 @@ export const loginSchema = z.object({
 export const bookSchema = z.object({
   title: z.string().trim().min(1),
   author: z.string().trim().min(1),
-  isbn: z.string().trim().min(1),
+  isbn: z.string().trim().optional(),
   category: z.string().trim().min(1),
   description: z.string().optional(),
   publisher: z.string().optional(),
@@ -39,7 +39,7 @@ export const bookSchema = z.object({
 export const updateBookSchema = z.object({
   title: z.string().trim().min(1).optional(),
   author: z.string().trim().min(1).optional(),
-  isbn: z.string().trim().min(1).optional(),
+  isbn: z.string().trim().optional(),
   category: z.string().trim().min(1).optional(),
   description: z.string().optional(),
   publisher: z.string().optional(),

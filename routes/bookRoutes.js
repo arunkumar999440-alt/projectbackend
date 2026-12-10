@@ -3,6 +3,7 @@ import express from "express";
 
 import {
   getBooks,
+  getBookCategories,
   getBook,
   createBook,
   updateBook,
@@ -25,6 +26,7 @@ const router = express.Router();
 
 // Public routes
 router.get("/", getBooks);
+router.get("/categories", getBookCategories);
 router.get("/:id", getBook);
 
 // Protected admin routes

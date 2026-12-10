@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
 import User from "../models/User.js";
+import { getAuthCookieOptions } from "../config/authCookie.js";
 
 const generateToken = (userId) => {
   return jwt.sign(
@@ -10,14 +11,6 @@ const generateToken = (userId) => {
     process.env.JWT_SECRET,
     { expiresIn: "7d" }
   );
-};
-
-export const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-  path: "/",
-  maxAge: 7 * 24 * 60 * 60 * 1000
 };
 
 // REGISTER
@@ -44,7 +37,7 @@ export const register = async (req, res, next) => {
 
     const token = generateToken(user._id);
 
-    res.cookie("token", token, cookieOptions);
+    res.cookie("token", token, getAuthCookieOptions(req));
 
     res.status(201).json({
       success: true,
@@ -90,7 +83,7 @@ export const login = async (req, res, next) => {
 
     const token = generateToken(user._id);
 
-    res.cookie("token", token, cookieOptions);
+    res.cookie("token", token, getAuthCookieOptions(req));
 
     res.status(200).json({
       success: true,
@@ -110,10 +103,9 @@ export const login = async (req, res, next) => {
 
 // LOGOUT
 export const logout = (req, res) => {
-  res.clearCookie("token", {
-    ...cookieOptions,
-    maxAge: undefined
-  });
+  const cookieOptions = getAuthCookieOptions(req);
+  delete cookieOptions.maxAge;
+  res.clearCookie("token", cookieOptions);
 
   res.status(200).json({
     success: true,

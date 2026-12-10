@@ -1,6 +1,8 @@
 
 import mongoose from "mongoose";
 
+mongoose.set("autoIndex", false);
+
 const connectDB = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);
@@ -18,6 +20,22 @@ const connectDB = async () => {
           }
         }
       ]
+    );
+
+    const booksCollection = mongoose.connection.collection("books");
+    const indexes = await booksCollection.indexes();
+    const legacyIsbnIndex = indexes.find((index) =>
+      index.key?.isbn === 1 &&
+      index.unique &&
+      !index.sparse &&
+      index.partialFilterExpression?.isbn?.$type !== "string"
+    );
+    if (legacyIsbnIndex) {
+      await booksCollection.dropIndex(legacyIsbnIndex.name);
+    }
+
+    await Promise.all(
+      mongoose.modelNames().map((modelName) => mongoose.model(modelName).createIndexes())
     );
 
     console.log("MongoDB Connected Successfully");

@@ -62,6 +62,15 @@ export const getBooks = async (req, res, next) => {
   }
 };
 
+export const getBookCategories = async (req, res, next) => {
+  try {
+    const categories = await Book.distinct("category", { isActive: { $ne: false } });
+    res.status(200).json({ success: true, categories: categories.sort((a, b) => a.localeCompare(b)) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // GET SINGLE BOOK
 export const getBook = async (req, res, next) => {
   try {

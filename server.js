@@ -26,13 +26,20 @@ if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
 }
 
 // Allow localhost and Vercel frontend
-const allowedOrigins = (
-  process.env.CLIENT_URL ||
-  process.env.FRONTEND_URL ||
-  ""
-)
+const allowedOrigins = [
+  process.env.CLIENT_URL || "",
+  process.env.FRONTEND_URL || "",
+  "https://projectfrontend-six-black.vercel.app"
+]
+  .join("|")
   .split(/[|,]+/)
-  .map((url) => url.trim().replace(/\/$/, ""))
+  .map((url) => {
+    try {
+      return new URL(url.trim()).origin;
+    } catch {
+      return "";
+    }
+  })
   .filter(Boolean);
 
 // Connect frontend with backend

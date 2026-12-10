@@ -5,7 +5,12 @@ const bookSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
     author: { type: String, required: true, trim: true },
-    isbn: { type: String, required: true, unique: true, trim: true },
+    isbn: {
+      type: String,
+      trim: true,
+      default: undefined,
+      set: (value) => (typeof value === "string" && value.trim() ? value.trim() : undefined)
+    },
     category: { type: String, required: true, trim: true },
     description: { type: String, default: "" },
     publisher: { type: String, trim: true, default: "" },
@@ -19,12 +24,17 @@ const bookSchema = new mongoose.Schema(
     borrowedQuantity: { type: Number, required: true, min: 0, default: 0 },
     soldQuantity: { type: Number, required: true, min: 0, default: 0 },
     isActive: { type: Boolean, default: true },
-    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" }
   },
   {
     timestamps: true
   }
 );
+
+bookSchema.index({ isbn: 1 }, {
+  unique: true,
+  partialFilterExpression: { isbn: { $type: "string" } }
+});
 
 const Book = mongoose.model("Book", bookSchema);
 
