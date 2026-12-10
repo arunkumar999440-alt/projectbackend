@@ -1,5 +1,7 @@
 
 import Book from "../models/Book.js";
+import Purchase from "../models/Purchase.js";
+import Borrow from "../models/Borrow.js";
 
 // GET ALL BOOKS
 export const getBooks = async (req, res, next) => {
@@ -7,12 +9,13 @@ export const getBooks = async (req, res, next) => {
     const {
       search,
       category,
+      availability,
       sort = "newest",
       page = 1,
       limit = 12
     } = req.query;
 
-    const filter = {};
+    const filter = { isActive: { $ne: false } };
 
     if (search) {
       const term = new RegExp(String(search).trim(), "i");
@@ -22,12 +25,15 @@ export const getBooks = async (req, res, next) => {
     if (category) {
       filter.category = String(category).trim();
     }
+    if (availability === "available") filter.availableQuantity = { $gt: 0 };
+    if (availability === "unavailable") filter.availableQuantity = { $lte: 0 };
 
     const sortOptions = {
       newest: { createdAt: -1 },
       oldest: { createdAt: 1 },
       title: { title: 1 },
-      available: { availableCopies: -1 }
+      stock: { totalStock: -1 },
+      available: { availableQuantity: -1 }
     };
 
     const pageNumber = Math.max(Number(page) || 1, 1);
@@ -87,9 +93,13 @@ export const createBook = async (req, res, next) => {
       isbn,
       category,
       description,
+      publisher,
+      publishedYear,
       image,
-      copies
+      copies,
+      price
     } = req.body;
+    const stock = Number(copies);
 
     const book = await Book.create({
       title,
@@ -97,9 +107,16 @@ export const createBook = async (req, res, next) => {
       isbn,
       category,
       description,
+      publisher,
+      publishedYear: publishedYear ? Number(publishedYear) : undefined,
       image,
-      copies,
-      availableCopies: copies,
+      price: Number(price || 0),
+      copies: stock,
+      totalStock: stock,
+      availableCopies: stock,
+      availableQuantity: stock,
+      borrowedQuantity: 0,
+      soldQuantity: 0,
       createdBy: req.user._id
     });
 
@@ -123,8 +140,13 @@ export const updateBook = async (req, res, next) => {
       isbn,
       category,
       description,
+      publisher,
+      publishedYear,
       image,
-      copies
+      copies,
+      price,
+      stockAction,
+      stockQuantity
     } = req.body;
 
     const book = await Book.findById(req.params.id);
@@ -136,18 +158,26 @@ export const updateBook = async (req, res, next) => {
       });
     }
 
-    if (copies !== undefined) {
-      const borrowed = book.copies - book.availableCopies;
+    if (copies !== undefined || stockAction) {
+      const borrowed = book.borrowedQuantity || 0;
+      const sold = book.soldQuantity || 0;
+      let newTotal = copies !== undefined
+        ? Number(copies)
+        : (book.totalStock || book.copies || 0);
+      if (stockAction === "increase") newTotal += Number(stockQuantity || 0);
+      if (stockAction === "decrease") newTotal -= Number(stockQuantity || 0);
 
-      if (copies < borrowed) {
+      if (newTotal < borrowed + sold) {
         return res.status(400).json({
           success: false,
-          message: "Copies cannot be less than borrowed copies"
+          message: "Stock cannot be less than borrowed plus sold copies"
         });
       }
 
-      book.copies = copies;
-      book.availableCopies = copies - borrowed;
+      book.copies = newTotal;
+      book.totalStock = newTotal;
+      book.availableCopies = newTotal - borrowed - sold;
+      book.availableQuantity = newTotal - borrowed - sold;
     }
 
     if (title !== undefined) book.title = title;
@@ -155,7 +185,10 @@ export const updateBook = async (req, res, next) => {
     if (isbn !== undefined) book.isbn = isbn;
     if (category !== undefined) book.category = category;
     if (description !== undefined) book.description = description;
+    if (publisher !== undefined) book.publisher = publisher;
+    if (publishedYear !== undefined) book.publishedYear = Number(publishedYear);
     if (image !== undefined) book.image = image;
+    if (price !== undefined) book.price = Number(price);
 
     await book.save();
 
@@ -179,6 +212,20 @@ export const deleteBook = async (req, res, next) => {
       return res.status(404).json({
         success: false,
         message: "Book not found"
+      });
+    }
+
+    const [purchaseCount, borrowCount] = await Promise.all([
+      Purchase.exists({ book: book._id }),
+      Borrow.exists({ book: book._id })
+    ]);
+
+    if (purchaseCount || borrowCount) {
+      book.isActive = false;
+      await book.save();
+      return res.status(200).json({
+        success: true,
+        message: "Book deactivated to preserve transaction history"
       });
     }
 

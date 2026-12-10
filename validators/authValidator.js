@@ -29,8 +29,11 @@ export const bookSchema = z.object({
   isbn: z.string().trim().min(1),
   category: z.string().trim().min(1),
   description: z.string().optional(),
+  publisher: z.string().optional(),
+  publishedYear: z.coerce.number().int().optional(),
   image: z.string().optional(),
-  copies: z.coerce.number().int().min(1)
+  copies: z.coerce.number().int().min(0),
+  price: z.coerce.number().min(0).optional()
 });
 
 export const updateBookSchema = z.object({
@@ -39,6 +42,11 @@ export const updateBookSchema = z.object({
   isbn: z.string().trim().min(1).optional(),
   category: z.string().trim().min(1).optional(),
   description: z.string().optional(),
+  publisher: z.string().optional(),
+  publishedYear: z.coerce.number().int().optional(),
   image: z.string().optional(),
-  copies: z.coerce.number().int().min(1).optional()
+  copies: z.coerce.number().int().min(0).optional(),
+  price: z.coerce.number().min(0).optional(),
+  stockAction: z.enum(["increase", "decrease"]).optional(),
+  stockQuantity: z.coerce.number().int().min(1).optional()
 });
